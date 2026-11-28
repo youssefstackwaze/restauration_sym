@@ -7,6 +7,33 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
+use App\State\CommandeProcessor;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+#[ApiResource(
+    operations: [
+        new GetCollection(security: "is_granted('ROLE_USER')"),
+        new Get(security: "is_granted('ROLE_USER')"),
+        new Post(
+            security: "is_granted('ROLE_USER')",
+            processor: CommandeProcessor::class,
+            denormalizationContext: ['groups' => ['commande:create']]
+        ),
+        new Patch(
+            security: "is_granted('ROLE_ADMIN')",
+            denormalizationContext: ['groups' => ['commande:update']]
+        ),
+        new Delete(security: "is_granted('ROLE_ADMIN')"),
+    ],
+    normalizationContext: ['groups' => ['commande:read']],
+    order: ['id' => 'DESC'],
+)]
 
 #[ORM\Entity(repositoryClass: CommandeRepository::class)]
 class Commande
@@ -14,25 +41,37 @@ class Commande
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['commande:read'])]
+
     private ?int $id = null;
 
-    #[ORM\Column(length: 20)]
+    #[ORM\Column(length: 20,unique: true)]
+    #[Groups(['commande:read'])]
+
     private ?string $reference = null;
 
     #[ORM\Column(length: 30)]
+    #[Groups(['commande:read', 'commande:update'])]
+
     private ?string $status = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
+    #[Groups(['commande:read'])]
+
     private ?string $total = null;
 
     #[ORM\ManyToOne(inversedBy: 'commandes')]
     #[ORM\JoinColumn(nullable: false)]
-    private ?user $client = null;
+    #[Groups(['commande:read'])]
+
+    private ?User $client = null;
 
     /**
      * @var Collection<int, LigneCommande>
      */
-    #[ORM\OneToMany(targetEntity: LigneCommande::class, mappedBy: 'commande', orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: LigneCommande::class, mappedBy: 'commande',cascade: ['persist'], orphanRemoval: true)]
+    #[Groups(['commande:read', 'commande:create'])]
+
     private Collection $lignes;
 
     public function __construct()
@@ -81,12 +120,12 @@ class Commande
         return $this;
     }
 
-    public function getClient(): ?user
+    public function getClient(): ?User
     {
         return $this->client;
     }
 
-    public function setClient(?user $client): static
+    public function setClient(?User $client): static
     {
         $this->client = $client;
 
