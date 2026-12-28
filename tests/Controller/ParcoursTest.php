@@ -311,6 +311,85 @@ class ParcoursTest extends WebTestCase
         self::assertSelectorTextContains('main table', 'autre@example.com');
     }
 
+    public function testLeVisiteurFiltreLeMenu(): void
+    {
+        $plats = (new Categorie())->setNom('Plats');
+        $this->em->persist($plats);
+        $this->em->persist((new Plat())->setNom('Tartiflette 100% fromage')->setPrix('14')->setDisponible(true)->setCategorie($plats));
+        $this->em->persist((new Plat())->setNom('Soupe')->setPrix('6')->setDisponible(false)->setCategorie($plats));
+        $this->em->flush();
+        $idPlats = $plats->getId();
+        $this->em->clear();
+
+        $trouves = function (array $criteres): array {
+            $crawler = $this->client->request('GET', '/', $criteres);
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('.plat h3')->each(static fn ($h3) => $h3->text());
+        };
+
+        self::assertSame(['Tarte', 'Soupe', 'Tartiflette 100% fromage'], $trouves([]));
+        self::assertSame(['Tarte', 'Tartiflette 100% fromage'], $trouves(['nom' => 'TART']));
+        self::assertSame(['Tartiflette 100% fromage'], $trouves(['nom' => '%']));
+        self::assertSame(['Soupe', 'Tartiflette 100% fromage'], $trouves(['categorie' => $idPlats]));
+        self::assertSame(['Tarte', 'Soupe'], $trouves(['prixMax' => '7.50']));
+        self::assertSame(['Tarte', 'Tartiflette 100% fromage'], $trouves(['disponible' => '1']));
+        self::assertSame(['Tarte'], $trouves(['nom' => 'tart', 'prixMax' => '10', 'disponible' => '1', 'utm_source' => 'x']));
+        self::assertSame([], $trouves(['nom' => 'pizza']));
+        self::assertSelectorTextContains('main', 'Aucun plat ne correspond');
+
+        // Par le formulaire, qui garde les critères saisis.
+        $this->client->request('GET', '/');
+        $this->client->submitForm('Rechercher', ['nom' => 'soupe'], 'GET');
+        self::assertSelectorCount(1, '.plat');
+        self::assertInputValueSame('nom', 'soupe');
+        $this->client->clickLink('Effacer la recherche');
+        self::assertSelectorCount(3, '.plat');
+
+        $this->client->request('GET', '/', ['prixMax' => '-1']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorCount(3, '.plat');
+    }
+
+    public function testLAdminGereLesClients(): void
+    {
+        $this->creerCommande('client@example.com');
+        $id = fn (string $email): int => $this->em->getConnection()->fetchOne('SELECT id FROM "user" WHERE email = ?', [$email]);
+        $this->connecter('admin@example.com');
+        $this->client->followRedirects();
+
+        $this->client->request('GET', '/admin/clients/'.$id('client@example.com'));
+        self::assertSelectorTextContains('main table', 'CMD-');
+        $this->client->submitForm('Enregistrer', ['client[coordonnees][nom]' => 'Durand', 'client[email]' => 'durand@example.com']);
+        self::assertSelectorTextContains('.flash--success', 'Client enregistré.');
+        self::assertSelectorTextContains('h1', 'Durand');
+
+        // Un client qui a commandé est conservé, les autres peuvent être supprimés.
+        $supprimer = function (int $id): void {
+            $crawler = $this->client->request('GET', '/admin/clients');
+            $this->client->submit($crawler->filter('form[action="/admin/clients/'.$id.'/supprimer"]')->form());
+        };
+        $supprimer($id('durand@example.com'));
+        self::assertSelectorTextContains('.flash--error', 'a passé des commandes');
+        $supprimer($id('autre@example.com'));
+        self::assertSelectorTextContains('.flash--success', 'Client supprimé.');
+        self::assertSelectorTextNotContains('main table', 'autre@example.com');
+
+        // Un compte administrateur n'est pas supprimable, même sans passer par le bouton.
+        $admin = $id('admin@example.com');
+        self::assertSelectorNotExists('form[action="/admin/clients/'.$admin.'/supprimer"]');
+        $this->client->request('POST', '/admin/clients/'.$admin.'/supprimer', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertSelectorTextContains('.flash--error', 'administrateur');
+
+        // Un email refusé sur son propre compte ne déconnecte pas l'admin.
+        $this->client->request('GET', '/admin/clients/'.$admin);
+        $this->client->submitForm('Enregistrer', ['client[email]' => 'durand@example.com']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Cet email est déjà utilisé.');
+        $this->client->request('GET', '/admin/clients');
+        self::assertSelectorTextContains('h1', 'Clients');
+    }
+
     public function testUnFormulaireSansJetonEstRefuse(): void
     {
         $this->client->request('POST', '/panier/ajouter/'.$this->platId, server: ['HTTP_ORIGIN' => 'https://pirate.example']);

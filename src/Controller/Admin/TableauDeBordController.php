@@ -2,7 +2,6 @@
 
 namespace App\Controller\Admin;
 
-use App\Repository\UserRepository;
 use App\Service\Statistiques;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,13 +16,5 @@ class TableauDeBordController extends AbstractController
     public function index(Statistiques $statistiques): Response
     {
         return $this->render('admin/tableau_de_bord.html.twig', ['stats' => $statistiques->calculer()]);
-    }
-
-    #[Route('/clients', name: 'admin_clients', methods: ['GET'])]
-    public function clients(UserRepository $userRepository): Response
-    {
-        return $this->render('admin/clients.html.twig', [
-            'clients' => $userRepository->findBy([], ['nom' => 'ASC', 'prenom' => 'ASC']),
-        ]);
     }
 }

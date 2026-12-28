@@ -1,0 +1,32 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ client.prenom }} {{ client.nom }} – Resto{% endblock %}
+
+{% block admin %}
+    <a class="retour" href="{{ path('admin_clients') }}">← Clients</a>
+
+    <h1>{{ client.prenom }} {{ client.nom }}</h1>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Enregistrer</button>
+    {{ form_end(form) }}
+
+    <h2>Commandes</h2>
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Référence</th><th>Statut</th><th class="nombre">Total</th></tr></thead>
+            <tbody>
+                {% for commande in commandes %}
+                    <tr>
+                        <td><a href="{{ path('admin_commande', { id: commande.id }) }}">{{ commande.reference }}</a></td>
+                        <td>{{ include('commande/_statut.html.twig', { valeur: commande.status }, with_context = false) }}</td>
+                        <td class="nombre">{{ include('plat/_prix.html.twig', { prix: commande.total }, with_context = false) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3">Aucune commande.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Clients – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Clients</h1>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td><a href="{{ path('admin_client', { id: client.id }) }}">{{ client.prenom }} {{ client.nom }}</a></td>
+                        <td>{{ client.email }}</td>
+                        <td>{{ client.telephone }}</td>
+                        <td>{{ 'ROLE_ADMIN' in client.roles ? 'Administrateur' : 'Client' }}</td>
+                        <td>
+                            {% if 'ROLE_ADMIN' not in client.roles %}
+                                <form method="post" action="{{ path('admin_client_supprimer', { id: client.id }) }}" data-turbo-confirm="Supprimer {{ client.prenom }} {{ client.nom }} ?">
+                                    {{ include('_csrf.html.twig') }}
+                                    <button class="lien" aria-label="Supprimer {{ client.prenom }} {{ client.nom }}">Supprimer</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -88,6 +88,22 @@ textarea:focus-visible {
 }
 
 /* Menu */
+.recherche {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--filet);
+}
+
+.recherche > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0 1rem;
+}
+
+.recherche .bouton {
+    margin-right: 1rem;
+}
+
 .categories-nav {
     display: flex;
     flex-wrap: wrap;

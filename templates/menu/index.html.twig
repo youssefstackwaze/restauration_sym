@@ -5,6 +5,14 @@
 {% block main %}
     <h1>Le menu</h1>
 
+    {{ form_start(form, { action: path('app_menu'), attr: { class: 'recherche', role: 'search' } }) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Rechercher</button>
+        {% if recherche_active %}
+            <a href="{{ path('app_menu') }}">Effacer la recherche</a>
+        {% endif %}
+    {{ form_end(form) }}
+
     {% if categories is not empty %}
         <nav class="categories-nav" aria-label="Catégories">
             {% for categorie in categories %}
@@ -27,6 +35,6 @@
             </ul>
         </section>
     {% else %}
-        <p>Aucun plat au menu pour le moment.</p>
+        <p>{{ recherche_active ? 'Aucun plat ne correspond à votre recherche.' : 'Aucun plat au menu pour le moment.' }}</p>
     {% endfor %}
 {% endblock %}
