@@ -2,65 +2,49 @@
 
 namespace App\Service;
 
-use App\Enum\StatutCommande;
 use App\Repository\CommandeRepository;
-use App\Repository\LigneCommandeRepository;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 
-final class Statistiques
+class Statistiques
 {
     public function __construct(
+        private EntityManagerInterface $entityManager,
         private CommandeRepository $commandeRepository,
-        private LigneCommandeRepository $ligneCommandeRepository,
         private UserRepository $userRepository,
     ) {
     }
 
-    /**
-     * @return array{chiffreAffaires: string, nombreCommandes: int, nombreClients: int, panierMoyen: string, commandesParStatut: list<array{status: string, nombre: int}>, topPlats: list<array{nom: string, quantite: int|string}>}
-     */
     public function calculer(): array
     {
-        // 1. Nombre total de commandes
-        $nombreCommandes = $this->commandeRepository->count([]);
+        // Chiffre d'affaires et panier moyen, sans les commandes annulées
+        $ventes = $this->entityManager->createQuery("
+            SELECT SUM(c.total) AS total, AVG(c.total) AS moyenne
+            FROM App\Entity\Commande c
+            WHERE c.status != 'annulee'
+        ")->getSingleResult();
 
-        // 2. Chiffre d'affaires et nombre de commandes, sans les commandes annulées
-        $valides = $this->commandeRepository->createQueryBuilder('c')
-            ->select('COALESCE(SUM(c.total), 0) AS total, COUNT(c.id) AS nombre')
-            ->where('c.status != :annulee')
-            ->setParameter('annulee', StatutCommande::Annulee->value)
-            ->getQuery()
-            ->getSingleResult();
-        $chiffreAffaires = (float) $valides['total'];
+        // Nombre de commandes pour chaque statut
+        $commandesParStatut = $this->entityManager->createQuery('
+            SELECT c.status, COUNT(c.id) AS nombre
+            FROM App\Entity\Commande c
+            GROUP BY c.status
+        ')->getResult();
 
-        // 3. Nombre de clients inscrits
-        $nombreClients = $this->userRepository->count([]);
-
-        // 4. Panier moyen, sans les commandes annulées
-        $panierMoyen = $valides['nombre'] > 0 ? $chiffreAffaires / $valides['nombre'] : 0;
-
-        // 5. Nombre de commandes pour chaque statut
-        $commandesParStatut = $this->commandeRepository->createQueryBuilder('c')
-            ->select('c.status AS status, COUNT(c.id) AS nombre')
-            ->groupBy('c.status')
-            ->getQuery()
-            ->getArrayResult();
-
-        // 6. Les 5 plats les plus commandés
-        $topPlats = $this->ligneCommandeRepository->createQueryBuilder('l')
-            ->select('p.nom AS nom, SUM(l.quantite) AS quantite')
-            ->join('l.plat', 'p')
-            ->groupBy('p.id, p.nom')
-            ->orderBy('quantite', 'DESC')
-            ->setMaxResults(5)
-            ->getQuery()
-            ->getArrayResult();
+        // Les 5 plats les plus commandés
+        $topPlats = $this->entityManager->createQuery('
+            SELECT p.nom, SUM(l.quantite) AS quantite
+            FROM App\Entity\LigneCommande l
+            JOIN l.plat p
+            GROUP BY p.id, p.nom
+            ORDER BY quantite DESC
+        ')->setMaxResults(5)->getResult();
 
         return [
-            'chiffreAffaires' => number_format($chiffreAffaires, 2, '.', ''),
-            'nombreCommandes' => $nombreCommandes,
-            'nombreClients' => $nombreClients,
-            'panierMoyen' => number_format($panierMoyen, 2, '.', ''),
+            'chiffreAffaires' => number_format((float) $ventes['total'], 2, '.', ''),
+            'nombreCommandes' => $this->commandeRepository->count(),
+            'nombreClients' => $this->userRepository->count(),
+            'panierMoyen' => number_format((float) $ventes['moyenne'], 2, '.', ''),
             'commandesParStatut' => $commandesParStatut,
             'topPlats' => $topPlats,
         ];

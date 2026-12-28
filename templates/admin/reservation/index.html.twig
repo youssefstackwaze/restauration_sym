@@ -1,0 +1,39 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Réservations – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Réservations</h1>
+    <p><a class="bouton" href="{{ path('admin_reservation_creer') }}">Ajouter une réservation</a></p>
+
+    <nav class="categories-nav" aria-label="Filtrer par statut">
+        <a href="{{ path('admin_reservations') }}"{{ statut ? '' : ' aria-current="page"' }}>Toutes</a>
+        {% for cas in enum_cases('App\\Enum\\StatutReservation') %}
+            <a href="{{ path('admin_reservations', { statut: cas.value }) }}"{{ statut == cas.value ? ' aria-current="page"' }}>{{ cas.libelle }}</a>
+        {% endfor %}
+    </nav>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Date</th><th>Client</th><th class="nombre">Personnes</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for reservation in reservations %}
+                    <tr>
+                        <td><a href="{{ path('admin_reservation_modifier', { id: reservation.id }) }}">{{ reservation.date|date('d/m/Y à H:i') }}</a></td>
+                        <td>{{ reservation.client.prenom }} {{ reservation.client.nom }}</td>
+                        <td class="nombre">{{ reservation.nombrePersonnes }}</td>
+                        <td>{{ include('reservation/_statut.html.twig', { statut: reservation.statut }, with_context = false) }}</td>
+                        <td>
+                            <form method="post" action="{{ path('admin_reservation_supprimer', { id: reservation.id }) }}" data-turbo-confirm="Supprimer cette réservation ?">
+                                {{ include('_csrf.html.twig') }}
+                                <button class="lien">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucune réservation.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

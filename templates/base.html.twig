@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Resto{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><circle cx=%2216%22 cy=%2216%22 r=%2216%22 fill=%22%2314543a%22/><circle cx=%2216%22 cy=%2216%22 r=%228%22 fill=%22%23f6cb45%22/></svg>">
         {% block stylesheets %}
         {% endblock %}
 
@@ -26,8 +26,10 @@
                 <nav aria-label="Navigation principale">
                     <a href="{{ path('app_menu') }}">Le menu</a>
                     <a href="{{ path('app_panier') }}">Panier ({{ panier_nombre() }})</a>
+                    <a href="{{ path('app_reservation_creer') }}">Réserver</a>
                     {% if app.user %}
                         <a href="{{ path('app_compte_commandes') }}">Mes commandes</a>
+                        <a href="{{ path('app_reservations') }}">Mes réservations</a>
                         <a href="{{ path('app_compte') }}">Mon compte</a>
                         {% if is_granted('ROLE_ADMIN') %}
                             <a href="{{ path('admin_tableau_de_bord') }}">Administration</a>
@@ -42,15 +44,25 @@
                 </nav>
             </header>
 
-            <main class="page {% block page_class %}{% endblock %}">
+            <div class="messages">
                 {% for type, messages in app.flashes %}
                     {% for message in messages %}
                         <p class="flash flash--{{ type }}" role="status">{{ message }}</p>
                     {% endfor %}
                 {% endfor %}
+            </div>
 
+            {% block hero %}{% endblock %}
+
+            <main class="page {% block page_class %}{% endblock %}">
                 {% block main %}{% endblock %}
             </main>
+
+            <footer class="site-footer">
+                Resto
+                <a href="{{ path('app_menu') }}">Le menu</a>
+                <a href="{{ path('app_reservation_creer') }}">Réserver une table</a>
+            </footer>
         {% endblock %}
     </body>
 </html>

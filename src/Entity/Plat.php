@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use Symfony\Component\Serializer\Attribute\Groups;
 
+use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     operations: [
         new GetCollection(),
@@ -41,6 +42,8 @@ class Plat
     private ?int $id = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 150)]
     #[Groups(['commande:read'])]
 
     private ?string $nom = null;
@@ -49,6 +52,8 @@ class Plat
     private ?string $description = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
+    #[Assert\NotBlank]
+    #[Assert\Range(min: 0, max: 99999999)]
     private ?string $prix = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -59,6 +64,7 @@ class Plat
 
     #[ORM\ManyToOne(inversedBy: 'plats')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Categorie $categorie = null;
 
     public function getId(): ?int
@@ -71,7 +77,7 @@ class Plat
         return $this->nom;
     }
 
-    public function setNom(string $nom): static
+    public function setNom(?string $nom): static
     {
         $this->nom = $nom;
 
@@ -95,7 +101,7 @@ class Plat
         return $this->prix;
     }
 
-    public function setPrix(string $prix): static
+    public function setPrix(?string $prix): static
     {
         $this->prix = $prix;
 

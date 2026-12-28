@@ -2,16 +2,62 @@
 
 {% block title %}Le menu – Resto{% endblock %}
 
-{% block main %}
-    <h1>Le menu</h1>
+{% block hero %}
+    {% if not recherche_active %}
+        <section class="hero">
+            <svg class="hero-assiette" viewBox="0 0 400 400" aria-hidden="true">
+                <circle cx="200" cy="200" r="196" fill="#fff"/>
+                <circle cx="200" cy="200" r="140" fill="#e2efe7"/>
+                <circle cx="200" cy="200" r="104" fill="#f6cb45"/>
+                <circle cx="168" cy="172" r="34" fill="#c23720"/>
+                <circle cx="238" cy="190" r="26" fill="#c23720"/>
+                <circle cx="190" cy="244" r="30" fill="#c23720"/>
+                <path d="M222 128c26-6 44 6 46 28-26 4-42-6-46-28ZM128 214c18 2 28 16 24 34-20-2-30-14-24-34ZM234 240c20-12 40-6 48 12-20 12-38 8-48-12Z" fill="#14543a"/>
+            </svg>
+            <h1>On passe à table ?</h1>
+            <p>Commandez vos plats en ligne ou réservez votre table en quelques clics.</p>
+            <div class="hero-actions">
+                <a class="bouton bouton--citron" href="{{ path('app_reservation_creer') }}">Réserver une table</a>
+                <a class="bouton bouton--contour" href="#carte">Voir la carte</a>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
 
-    {{ form_start(form, { action: path('app_menu'), attr: { class: 'recherche', role: 'search' } }) }}
-        {{ form_widget(form) }}
+{% block main %}
+    {% if recherche_active %}
+        <h1>Votre recherche</h1>
+    {% endif %}
+
+    <form class="recherche" id="carte" method="get" action="{{ path('app_menu') }}">
+        <div>
+            <div>
+                <label for="nom">Nom du plat</label>
+                <input type="search" id="nom" name="nom" value="{{ app.request.query.get('nom') }}">
+            </div>
+            <div>
+                <label for="categorie">Catégorie</label>
+                <select id="categorie" name="categorie">
+                    <option value="">Toutes</option>
+                    {% for categorie in toutes_les_categories %}
+                        <option value="{{ categorie.id }}" {% if app.request.query.get('categorie') == categorie.id %}selected{% endif %}>{{ categorie.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="prixMax">Prix maximum (€)</label>
+                <input type="number" id="prixMax" name="prixMax" min="0" step="0.01" value="{{ app.request.query.get('prixMax') }}">
+            </div>
+            <div class="case">
+                <label for="disponible">Disponibles seulement</label>
+                <input type="checkbox" id="disponible" name="disponible" value="1" {% if app.request.query.get('disponible') %}checked{% endif %}>
+            </div>
+        </div>
         <button class="bouton">Rechercher</button>
         {% if recherche_active %}
             <a href="{{ path('app_menu') }}">Effacer la recherche</a>
         {% endif %}
-    {{ form_end(form) }}
+    </form>
 
     {% if categories is not empty %}
         <nav class="categories-nav" aria-label="Catégories">
@@ -28,7 +74,7 @@
                 <p class="categorie-description">{{ categorie.description }}</p>
             {% endif %}
 
-            <ul class="plats">
+            <ul class="plats plats--cartes">
                 {% for plat in categorie.plats %}
                     {{ include('plat/_ligne.html.twig', { plat: plat }, with_context = false) }}
                 {% endfor %}

@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\Entity\Categorie;
-use App\Form\RechercheMenu;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -18,58 +17,43 @@ class CategorieRepository extends ServiceEntityRepository
     }
 
     /**
-     * Les catégories qui contiennent au moins un plat répondant à la recherche, avec ces plats déjà chargés.
+     * Les catégories avec leurs plats. Un critère vide ne filtre rien.
      *
      * @return Categorie[]
      */
-    public function findAvecPlats(RechercheMenu $recherche = new RechercheMenu()): array
+    public function findAvecPlats(?string $nom = null, ?string $categorie = null, ?string $prixMax = null, ?string $disponible = null): array
     {
-        $requete = $this->createQueryBuilder('c')
-            ->addSelect('p')
-            ->innerJoin('c.plats', 'p')
-            ->orderBy('c.nom', 'ASC')
-            ->addOrderBy('p.nom', 'ASC');
+        $conditions = [];
+        $parametres = [];
 
-        if (null !== $recherche->nom) {
-            // « % » et « _ » sont cherchés tels quels, pas comme jokers.
-            $requete->andWhere('LOWER(p.nom) LIKE LOWER(:nom)')
-                ->setParameter('nom', '%'.addcslashes($recherche->nom, '%_\\').'%');
+        if ($nom) {
+            $conditions[] = 'LOWER(p.nom) LIKE LOWER(:nom)';
+            $parametres['nom'] = '%'.$nom.'%';
         }
-        if (null !== $recherche->categorie) {
-            $requete->andWhere('c = :categorie')->setParameter('categorie', $recherche->categorie);
+        if ($categorie) {
+            $conditions[] = 'c.id = :categorie';
+            $parametres['categorie'] = (int) $categorie;
         }
-        if (null !== $recherche->prixMax) {
-            $requete->andWhere('p.prix <= :prixMax')->setParameter('prixMax', $recherche->prixMax);
+        if (is_numeric($prixMax)) {
+            $conditions[] = 'p.prix <= :prixMax';
+            $parametres['prixMax'] = (float) $prixMax;
         }
-        if ($recherche->disponible) {
-            $requete->andWhere('p.disponible = true');
+        if ($disponible) {
+            $conditions[] = 'p.disponible = true';
         }
 
-        return $requete->getQuery()->getResult();
+        $where = $conditions ? 'WHERE '.implode(' AND ', $conditions) : '';
+
+        $query = $this->getEntityManager()->createQuery("
+            SELECT c, p
+            FROM App\Entity\Categorie c
+            JOIN c.plats p
+            $where
+            ORDER BY c.nom ASC, p.nom ASC
+        ");
+        // Les valeurs passent par des paramètres : pas d'injection SQL possible
+        $query->setParameters($parametres);
+
+        return $query->getResult();
     }
-
-//    /**
-//     * @return Categorie[] Returns an array of Categorie objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('c.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Categorie
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
 }

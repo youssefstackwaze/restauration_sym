@@ -2,43 +2,34 @@
 
 namespace App\Controller;
 
-use App\Form\RechercheMenu;
-use App\Form\RechercheMenuType;
+use App\Entity\Plat;
 use App\Repository\CategorieRepository;
-use App\Repository\PlatRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 
 class MenuController extends AbstractController
 {
     #[Route('/', name: 'app_menu', methods: ['GET'])]
-    public function index(Request $request, CategorieRepository $categorieRepository, FormFactoryInterface $formFactory): Response
+    public function index(Request $request, CategorieRepository $categorieRepository): Response
     {
-        $recherche = new RechercheMenu();
-        // Sans nom de formulaire, les URL restent simples : /?nom=tarte&prixMax=10
-        $form = $formFactory->createNamed('', RechercheMenuType::class, $recherche)->handleRequest($request);
-
-        // Des critères invalides sont signalés, et le menu complet reste affiché.
-        if ($form->isSubmitted() && !$form->isValid()) {
-            $recherche = new RechercheMenu();
-        }
+        // Critères de recherche, lus dans l'URL : /?nom=tarte&prixMax=10
+        $nom = $request->query->get('nom');
+        $categorie = $request->query->get('categorie');
+        $prixMax = $request->query->get('prixMax');
+        $disponible = $request->query->get('disponible');
 
         return $this->render('menu/index.html.twig', [
-            'categories' => $categorieRepository->findAvecPlats($recherche),
-            'form' => $form,
-            'recherche_active' => !$recherche->estVide(),
+            'categories' => $categorieRepository->findAvecPlats($nom, $categorie, $prixMax, $disponible),
+            'toutes_les_categories' => $categorieRepository->findBy([], ['nom' => 'ASC']),
+            'recherche_active' => $nom || $categorie || $prixMax || $disponible,
         ]);
     }
 
-    #[Route('/plats/{id}', name: 'app_plat_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
-    public function show(int $id, PlatRepository $platRepository): Response
+    #[Route('/plats/{id<\d+>}', name: 'app_plat_show', methods: ['GET'])]
+    public function show(Plat $plat): Response
     {
-        $plat = $platRepository->find($id) ?? throw $this->createNotFoundException('Plat introuvable.');
-
         return $this->render('plat/show.html.twig', [
             'plat' => $plat,
         ]);

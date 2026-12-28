@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes réservations – Resto{% endblock %}
+
+{% block main %}
+    <h1>Mes réservations</h1>
+    <p><a class="bouton" href="{{ path('app_reservation_creer') }}">Réserver une table</a></p>
+
+    {% if reservations is empty %}
+        <p>Vous n'avez pas encore de réservation.</p>
+    {% else %}
+        <div class="tableau">
+            <table>
+                <thead><tr><th>Date</th><th class="nombre">Personnes</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        <tr>
+                            <td>{{ reservation.date|date('d/m/Y à H:i') }}</td>
+                            <td class="nombre">{{ reservation.nombrePersonnes }}</td>
+                            <td>{{ include('reservation/_statut.html.twig', { statut: reservation.statut }, with_context = false) }}</td>
+                            <td>
+                                {% if reservation.modifiable %}
+                                    <a href="{{ path('app_reservation_modifier', { id: reservation.id }) }}">Modifier</a>
+                                {% endif %}
+                                {% if reservation.annulable %}
+                                    <form method="post" action="{{ path('app_reservation_annuler', { id: reservation.id }) }}" data-turbo-confirm="Annuler cette réservation ?">
+                                        {{ include('_csrf.html.twig') }}
+                                        <button class="lien">Annuler</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

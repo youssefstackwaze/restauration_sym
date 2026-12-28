@@ -1,18 +1,15 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}{{ plat.id ? 'Modifier ' ~ plat.nom : 'Nouveau plat' }} – Resto{% endblock %}
+{% block title %}Modifier le plat – Resto{% endblock %}
 
 {% block admin %}
     <a class="retour" href="{{ path('admin_plats') }}">← Plats</a>
 
-    <h1>{{ plat.id ? 'Modifier ' ~ plat.nom : 'Nouveau plat' }}</h1>
+    <h1>Modifier le plat</h1>
 
     {% if plat.image %}
         <p><img class="plat-vignette" src="{{ asset(plat.image) }}" alt="Photo actuelle" width="160" height="160"></p>
     {% endif %}
 
-    {{ form_start(form) }}
-        {{ form_widget(form) }}
-        <button class="bouton">Enregistrer</button>
-    {{ form_end(form) }}
+    {{ include('admin/plat/_form.html.twig') }}
 {% endblock %}

@@ -17,4 +17,9 @@
         {{ form_widget(form) }}
         <button class="bouton">Changer le statut</button>
     {{ form_end(form) }}
+
+    <form method="post" action="{{ path('admin_commande_supprimer', { id: commande.id }) }}" data-turbo-confirm="Supprimer définitivement la commande {{ commande.reference }} ?">
+        {{ include('_csrf.html.twig') }}
+        <button class="lien">Supprimer la commande</button>
+    </form>
 {% endblock %}

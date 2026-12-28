@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -20,34 +19,31 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class ClientController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
-    }
-
     #[Route('', name: 'admin_clients', methods: ['GET'])]
     public function index(UserRepository $userRepository): Response
     {
         return $this->render('admin/client/index.html.twig', [
-            'clients' => $userRepository->findBy([], ['nom' => 'ASC', 'prenom' => 'ASC']),
+            'clients' => $userRepository->findBy([], ['nom' => 'ASC']),
         ]);
     }
 
-    #[Route('/{id}', name: 'admin_client', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
-    public function show(User $client, Request $request, CommandeRepository $commandeRepository): Response
+    #[Route('/{id<\d+>}', name: 'admin_client', methods: ['GET', 'POST'])]
+    public function show(Request $request, User $client, EntityManagerInterface $entityManager, CommandeRepository $commandeRepository): Response
     {
-        $form = $this->createForm(ClientType::class, $client)->handleRequest($request);
+        $form = $this->createForm(ClientType::class, $client);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+            $this->addFlash('success', 'Client enregistré.');
+
+            return $this->redirectToRoute('admin_client', ['id' => $client->getId()]);
+        }
 
         if ($form->isSubmitted()) {
-            if ($form->isValid()) {
-                $this->entityManager->flush();
-                $this->addFlash('success', 'Client enregistré.');
-
-                return $this->redirectToRoute('admin_client', ['id' => $client->getId()], Response::HTTP_SEE_OTHER);
-            }
-
-            // Un admin qui se trompe sur son propre email serait sinon déconnecté :
-            // la session garderait l'email refusé.
-            $this->entityManager->refresh($client);
+            // Formulaire invalide : on recharge le client depuis la base. Sinon un admin
+            // qui se trompe sur son propre email serait déconnecté.
+            $entityManager->refresh($client);
         }
 
         return $this->render('admin/client/show.html.twig', [
@@ -57,24 +53,24 @@ class ClientController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/supprimer', name: 'admin_client_supprimer', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    #[Route('/{id<\d+>}/supprimer', name: 'admin_client_supprimer', methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function supprimer(User $client): Response
+    public function delete(User $client, EntityManagerInterface $entityManager): Response
     {
-        if (\in_array('ROLE_ADMIN', $client->getRoles(), true)) {
+        if (in_array('ROLE_ADMIN', $client->getRoles())) {
             $this->addFlash('error', 'Un compte administrateur ne peut pas être supprimé.');
 
-            return $this->redirectToRoute('admin_clients', status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_clients');
         }
 
         try {
-            $this->entityManager->remove($client);
-            $this->entityManager->flush();
+            $entityManager->remove($client);
+            $entityManager->flush();
             $this->addFlash('success', 'Client supprimé.');
         } catch (ForeignKeyConstraintViolationException) {
-            $this->addFlash('error', 'Ce client a passé des commandes : son compte ne peut pas être supprimé.');
+            $this->addFlash('error', 'Ce client a des commandes ou des réservations : son compte ne peut pas être supprimé.');
         }
 
-        return $this->redirectToRoute('admin_clients', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_clients');
     }
 }

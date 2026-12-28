@@ -8,7 +8,7 @@
     <nav class="categories-nav" aria-label="Filtrer par statut">
         <a href="{{ path('admin_commandes') }}"{{ statut ? '' : ' aria-current="page"' }}>Toutes</a>
         {% for cas in enum_cases('App\\Enum\\StatutCommande') %}
-            <a href="{{ path('admin_commandes', { statut: cas.value }) }}"{{ statut == cas ? ' aria-current="page"' }}>{{ cas.libelle }}</a>
+            <a href="{{ path('admin_commandes', { statut: cas.value }) }}"{{ statut == cas.value ? ' aria-current="page"' }}>{{ cas.libelle }}</a>
         {% endfor %}
     </nav>
 
@@ -29,12 +29,4 @@
             </tbody>
         </table>
     </div>
-
-    {% if pages > 1 %}
-        <nav class="categories-nav" aria-label="Pagination">
-            {% if page > 1 %}<a href="{{ path('admin_commandes', { statut: statut.value ?? null, page: page - 1 }) }}">Précédent</a>{% endif %}
-            <span>Page {{ page }} sur {{ pages }}</span>
-            {% if page < pages %}<a href="{{ path('admin_commandes', { statut: statut.value ?? null, page: page + 1 }) }}">Suivant</a>{% endif %}
-        </nav>
-    {% endif %}
 {% endblock %}

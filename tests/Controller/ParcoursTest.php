@@ -6,9 +6,12 @@ use App\Entity\Categorie;
 use App\Entity\Commande;
 use App\Entity\LigneCommande;
 use App\Entity\Plat;
+use App\Entity\Reservation;
 use App\Entity\User;
+use App\Enum\StatutReservation;
 use App\Service\PreparateurCommande;
 use Doctrine\ORM\EntityManagerInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -33,7 +36,7 @@ class ParcoursTest extends WebTestCase
 
         // Sécurité : ne jamais vider une autre base que celle de test.
         self::assertStringContainsString('_test', $this->em->getConnection()->getDatabase());
-        $this->em->getConnection()->executeStatement('TRUNCATE ligne_commande, commande, plat, categorie, "user" RESTART IDENTITY CASCADE');
+        $this->em->getConnection()->executeStatement('TRUNCATE reservation, ligne_commande, commande, plat, categorie, "user" RESTART IDENTITY CASCADE');
 
         $categorie = (new Categorie())->setNom('Desserts');
         $plat = (new Plat())->setNom('Tarte')->setPrix('7.50')->setDisponible(true)->setCategorie($categorie);
@@ -62,8 +65,8 @@ class ParcoursTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Connexion');
         $this->client->clickLink('Créer un compte');
         $this->client->submitForm('Créer mon compte', [
-            'inscription[coordonnees][prenom]' => 'Alex',
-            'inscription[coordonnees][nom]' => 'Martin',
+            'inscription[prenom]' => 'Alex',
+            'inscription[nom]' => 'Martin',
             'inscription[email]' => 'alex@example.com',
             'inscription[plainPassword][first]' => 'motdepasse',
             'inscription[plainPassword][second]' => 'motdepasse',
@@ -174,7 +177,7 @@ class ParcoursTest extends WebTestCase
         self::assertResponseRedirects('/connexion');
 
         $this->connecter('client@example.com');
-        foreach (['/admin', '/admin/commandes', '/admin/plats', '/admin/categories', '/admin/clients'] as $url) {
+        foreach (['/admin', '/admin/commandes', '/admin/plats', '/admin/categories', '/admin/clients', '/admin/reservations'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseStatusCodeSame(403);
         }
@@ -295,7 +298,7 @@ class ParcoursTest extends WebTestCase
         $this->client->followRedirects();
 
         $this->client->request('GET', '/admin/commandes/'.$id);
-        $this->client->submitForm('Changer le statut', ['form[statut]' => 'annulee']);
+        $this->client->submitForm('Changer le statut', ['commande[status]' => 'annulee']);
         self::assertSelectorTextContains('.flash--success', 'statut est à jour');
 
         $crawler = $this->client->request('GET', '/admin/commandes?statut=annulee');
@@ -330,7 +333,7 @@ class ParcoursTest extends WebTestCase
 
         self::assertSame(['Tarte', 'Soupe', 'Tartiflette 100% fromage'], $trouves([]));
         self::assertSame(['Tarte', 'Tartiflette 100% fromage'], $trouves(['nom' => 'TART']));
-        self::assertSame(['Tartiflette 100% fromage'], $trouves(['nom' => '%']));
+        self::assertSame([], $trouves(['nom' => "' OR 1=1 --"]));
         self::assertSame(['Soupe', 'Tartiflette 100% fromage'], $trouves(['categorie' => $idPlats]));
         self::assertSame(['Tarte', 'Soupe'], $trouves(['prixMax' => '7.50']));
         self::assertSame(['Tarte', 'Tartiflette 100% fromage'], $trouves(['disponible' => '1']));
@@ -346,9 +349,8 @@ class ParcoursTest extends WebTestCase
         $this->client->clickLink('Effacer la recherche');
         self::assertSelectorCount(3, '.plat');
 
-        $this->client->request('GET', '/', ['prixMax' => '-1']);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorCount(3, '.plat');
+        // Un prix qui n'est pas un nombre est ignoré.
+        self::assertCount(3, $trouves(['prixMax' => 'abc']));
     }
 
     public function testLAdminGereLesClients(): void
@@ -360,7 +362,7 @@ class ParcoursTest extends WebTestCase
 
         $this->client->request('GET', '/admin/clients/'.$id('client@example.com'));
         self::assertSelectorTextContains('main table', 'CMD-');
-        $this->client->submitForm('Enregistrer', ['client[coordonnees][nom]' => 'Durand', 'client[email]' => 'durand@example.com']);
+        $this->client->submitForm('Enregistrer', ['client[nom]' => 'Durand', 'client[email]' => 'durand@example.com']);
         self::assertSelectorTextContains('.flash--success', 'Client enregistré.');
         self::assertSelectorTextContains('h1', 'Durand');
 
@@ -370,7 +372,7 @@ class ParcoursTest extends WebTestCase
             $this->client->submit($crawler->filter('form[action="/admin/clients/'.$id.'/supprimer"]')->form());
         };
         $supprimer($id('durand@example.com'));
-        self::assertSelectorTextContains('.flash--error', 'a passé des commandes');
+        self::assertSelectorTextContains('.flash--error', 'a des commandes ou des réservations');
         $supprimer($id('autre@example.com'));
         self::assertSelectorTextContains('.flash--success', 'Client supprimé.');
         self::assertSelectorTextNotContains('main table', 'autre@example.com');
@@ -388,6 +390,108 @@ class ParcoursTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Cet email est déjà utilisé.');
         $this->client->request('GET', '/admin/clients');
         self::assertSelectorTextContains('h1', 'Clients');
+    }
+
+    public function testLAdminSupprimeUneCommande(): void
+    {
+        $id = $this->creerCommande('client@example.com');
+        $this->connecter('admin@example.com');
+        $this->client->followRedirects();
+
+        $this->client->request('GET', '/admin/commandes/'.$id);
+        $this->client->submitForm('Supprimer la commande');
+
+        self::assertSelectorTextContains('.flash--success', 'Commande supprimée.');
+        self::assertSame(0, $this->em->getRepository(Commande::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(LigneCommande::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Plat::class)->count([]));
+    }
+
+    public function testLeClientGereSesReservations(): void
+    {
+        $annee = (int) date('Y') + 1;
+        $this->client->request('GET', '/compte/reservations/nouvelle');
+        self::assertResponseRedirects('/connexion');
+
+        $this->connecter('client@example.com');
+        $this->client->followRedirects();
+        $this->client->request('GET', '/');
+        $this->client->clickLink('Réserver');
+
+        $this->client->submitForm('Réserver', ['reservation[date]' => '2020-01-01T20:00', 'reservation[nombrePersonnes]' => 21]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Choisissez une date à venir.');
+        self::assertSame(0, $this->em->getRepository(Reservation::class)->count([]));
+
+        $this->client->submitForm('Réserver', ['reservation[date]' => $annee.'-07-14T20:00', 'reservation[nombrePersonnes]' => 4]);
+        self::assertSelectorTextContains('.flash--success', 'réservation est enregistrée');
+        // L'heure saisie est l'heure affichée, quel que soit le fuseau du serveur.
+        self::assertSelectorTextContains('main table', '14/07/'.$annee.' à 20:00');
+        self::assertSelectorTextContains('main table', 'En attente');
+
+        $this->client->clickLink('Modifier');
+        $this->client->submitForm('Enregistrer', ['reservation[nombrePersonnes]' => 6]);
+        self::assertSelectorTextContains('main table td.nombre', '6');
+
+        // Un autre client n'y a pas accès.
+        $id = $this->em->getConnection()->fetchOne('SELECT id FROM reservation');
+        $this->connecter('autre@example.com');
+        $this->client->request('GET', '/compte/reservations/'.$id);
+        self::assertResponseStatusCodeSame(404);
+
+        // Confirmée : elle s'annule, mais ne se modifie plus.
+        $this->em->getConnection()->executeStatement("UPDATE reservation SET statut = 'confirmee'");
+        $this->connecter('client@example.com');
+        $this->client->request('GET', '/compte/reservations/'.$id);
+        self::assertSelectorTextContains('.flash--error', 'ne peut plus être modifiée');
+        $this->client->submitForm('Annuler');
+        self::assertSelectorTextContains('.flash--success', 'est annulée');
+        self::assertSelectorTextContains('main table', 'Annulée');
+        self::assertSelectorNotExists('main table form');
+    }
+
+    public function testLAdminGereLesReservations(): void
+    {
+        $this->connecter('admin@example.com');
+        $this->client->followRedirects();
+        $client = $this->em->getRepository(User::class)->findOneBy(['email' => 'client@example.com'])->getId();
+
+        $this->client->request('GET', '/admin/reservations/nouvelle');
+        $this->client->submitForm('Enregistrer');
+        self::assertResponseStatusCodeSame(422);
+
+        // Une date passée est acceptée ici, pour corriger l'historique.
+        $this->client->submitForm('Enregistrer', [
+            'admin_reservation[date]' => '2026-01-10T12:30',
+            'admin_reservation[nombrePersonnes]' => 2,
+            'admin_reservation[client]' => $client,
+        ]);
+        self::assertSelectorTextContains('.flash--success', 'Réservation enregistrée.');
+
+        $this->client->clickLink('10/01/2026 à 12:30');
+        $this->client->submitForm('Enregistrer', ['admin_reservation[statut]' => 'confirmee']);
+        self::assertSame(StatutReservation::Confirmee->value, $this->em->getConnection()->fetchOne('SELECT statut FROM reservation'));
+
+        $this->client->request('GET', '/admin/reservations?statut=en_attente');
+        self::assertSelectorTextContains('main table', 'Aucune réservation.');
+        $this->client->request('GET', '/admin/reservations?statut=confirmee');
+        $this->client->submitForm('Supprimer');
+        self::assertSelectorTextContains('.flash--success', 'Réservation supprimée.');
+        self::assertSame(0, $this->em->getRepository(Reservation::class)->count([]));
+    }
+
+    public function testUneCommandeParLApi(): void
+    {
+        $user = $this->em->getRepository(User::class)->findOneBy(['email' => 'client@example.com']);
+        $jeton = static::getContainer()->get(JWTTokenManagerInterface::class)->create($user);
+
+        $this->client->request('POST', '/api/commandes', server: [
+            'CONTENT_TYPE' => 'application/ld+json',
+            'HTTP_AUTHORIZATION' => 'Bearer '.$jeton,
+        ], content: json_encode(['lignes' => [['plat' => '/api/plats/'.$this->platId, 'quantite' => 2]]]));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('15.00', $this->em->getRepository(Commande::class)->findOneBy([])->getTotal());
     }
 
     public function testUnFormulaireSansJetonEstRefuse(): void

@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier ma réservation – Resto{% endblock %}
+
+{% block page_class %}page--etroite{% endblock %}
+
+{% block main %}
+    <a class="retour" href="{{ path('app_reservations') }}">← Mes réservations</a>
+
+    <h1>Modifier ma réservation</h1>
+
+    {{ include('reservation/_form.html.twig') }}
+{% endblock %}

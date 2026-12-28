@@ -8,9 +8,10 @@
     {% if lignes is empty %}
         <p>Votre panier est vide. <a href="{{ path('app_menu') }}">Voir le menu</a></p>
     {% else %}
-        <ul class="plats">
+        <ul class="plats plats--panier">
             {% for ligne in lignes %}
                 <li class="plat">
+                    {{ include('plat/_vignette.html.twig', { plat: ligne.plat, taille: 80 }, with_context = false) }}
                     <div class="plat-texte">
                         <h2><a href="{{ path('app_plat_show', { id: ligne.plat.id }) }}">{{ ligne.plat.nom }}</a></h2>
                         {% if not ligne.plat.disponible %}

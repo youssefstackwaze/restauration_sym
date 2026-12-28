@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -19,10 +18,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class CategorieController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
-    }
-
     #[Route('', name: 'admin_categories', methods: ['GET'])]
     public function index(CategorieRepository $categorieRepository): Response
     {
@@ -32,44 +27,57 @@ class CategorieController extends AbstractController
     }
 
     #[Route('/nouvelle', name: 'admin_categorie_creer', methods: ['GET', 'POST'])]
-    public function creer(Request $request): Response
+    public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
-        return $this->formulaire(new Categorie(), $request);
+        $categorie = new Categorie();
+        $form = $this->createForm(CategorieType::class, $categorie);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->persist($categorie);
+            $entityManager->flush();
+            $this->addFlash('success', 'Catégorie enregistrée.');
+
+            return $this->redirectToRoute('admin_categories');
+        }
+
+        return $this->render('admin/categorie/new.html.twig', [
+            'categorie' => $categorie,
+            'form' => $form,
+        ]);
     }
 
-    #[Route('/{id}', name: 'admin_categorie_modifier', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
-    public function modifier(Categorie $categorie, Request $request): Response
+    #[Route('/{id<\d+>}', name: 'admin_categorie_modifier', methods: ['GET', 'POST'])]
+    public function edit(Request $request, Categorie $categorie, EntityManagerInterface $entityManager): Response
     {
-        return $this->formulaire($categorie, $request);
+        $form = $this->createForm(CategorieType::class, $categorie);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+            $this->addFlash('success', 'Catégorie enregistrée.');
+
+            return $this->redirectToRoute('admin_categories');
+        }
+
+        return $this->render('admin/categorie/edit.html.twig', [
+            'categorie' => $categorie,
+            'form' => $form,
+        ]);
     }
 
-    #[Route('/{id}/supprimer', name: 'admin_categorie_supprimer', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    #[Route('/{id<\d+>}/supprimer', name: 'admin_categorie_supprimer', methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function supprimer(Categorie $categorie): Response
+    public function delete(Categorie $categorie, EntityManagerInterface $entityManager): Response
     {
         try {
-            $this->entityManager->remove($categorie);
-            $this->entityManager->flush();
+            $entityManager->remove($categorie);
+            $entityManager->flush();
             $this->addFlash('success', 'Catégorie supprimée.');
         } catch (ForeignKeyConstraintViolationException) {
             $this->addFlash('error', 'Cette catégorie contient encore des plats.');
         }
 
-        return $this->redirectToRoute('admin_categories', status: Response::HTTP_SEE_OTHER);
-    }
-
-    private function formulaire(Categorie $categorie, Request $request): Response
-    {
-        $form = $this->createForm(CategorieType::class, $categorie)->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->entityManager->persist($categorie);
-            $this->entityManager->flush();
-            $this->addFlash('success', 'Catégorie enregistrée.');
-
-            return $this->redirectToRoute('admin_categories', status: Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('admin/categorie/formulaire.html.twig', ['form' => $form, 'categorie' => $categorie]);
+        return $this->redirectToRoute('admin_categories');
     }
 }
