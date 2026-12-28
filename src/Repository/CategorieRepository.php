@@ -16,6 +16,22 @@ class CategorieRepository extends ServiceEntityRepository
         parent::__construct($registry, Categorie::class);
     }
 
+    /**
+     * Les catégories qui contiennent au moins un plat, avec leurs plats déjà chargés.
+     *
+     * @return Categorie[]
+     */
+    public function findAvecPlats(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->addSelect('p')
+            ->innerJoin('c.plats', 'p')
+            ->orderBy('c.nom', 'ASC')
+            ->addOrderBy('p.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
 //    /**
 //     * @return Categorie[] Returns an array of Categorie objects
 //     */

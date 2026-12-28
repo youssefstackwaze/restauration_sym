@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un compte – Resto{% endblock %}
+
+{% block page_class %}page--etroite{% endblock %}
+
+{% block main %}
+    <h1>Créer un compte</h1>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Créer mon compte</button>
+    {{ form_end(form) }}
+
+    <p>Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+{% endblock %}

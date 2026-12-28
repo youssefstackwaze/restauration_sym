@@ -1,0 +1,20 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Commande {{ commande.reference }} – Resto{% endblock %}
+
+{% block admin %}
+    <a class="retour" href="{{ path('admin_commandes') }}">← Commandes</a>
+
+    <h1>Commande {{ commande.reference }}</h1>
+    <p>
+        {{ commande.client.prenom }} {{ commande.client.nom }}, {{ commande.client.email }}
+        {%- if commande.client.telephone %}, {{ commande.client.telephone }}{% endif %}
+    </p>
+
+    {{ include('commande/_lignes.html.twig', { commande: commande }, with_context = false) }}
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Changer le statut</button>
+    {{ form_end(form) }}
+{% endblock %}

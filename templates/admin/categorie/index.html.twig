@@ -1,0 +1,30 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Catégories – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Catégories</h1>
+    <p><a class="bouton" href="{{ path('admin_categorie_creer') }}">Ajouter une catégorie</a></p>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Nom</th><th>Description</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for categorie in categories %}
+                    <tr>
+                        <td><a href="{{ path('admin_categorie_modifier', { id: categorie.id }) }}">{{ categorie.nom }}</a></td>
+                        <td>{{ categorie.description }}</td>
+                        <td>
+                            <form method="post" action="{{ path('admin_categorie_supprimer', { id: categorie.id }) }}" data-turbo-confirm="Supprimer {{ categorie.nom }} ?">
+                                {{ include('_csrf.html.twig') }}
+                                <button class="lien" aria-label="Supprimer {{ categorie.nom }}">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucune catégorie.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

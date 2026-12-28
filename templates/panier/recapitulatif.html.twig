@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Confirmer la commande – Resto{% endblock %}
+
+{% block main %}
+    <a class="retour" href="{{ path('app_panier') }}">← Modifier le panier</a>
+
+    <h1>Confirmer la commande</h1>
+    <p>Au nom de {{ app.user.prenom }} {{ app.user.nom }}</p>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Plat</th><th class="nombre">Quantité</th><th class="nombre">Total</th></tr></thead>
+            <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>{{ ligne.plat.nom }}</td>
+                        <td class="nombre">{{ ligne.quantite }}</td>
+                        <td class="nombre">{{ include('plat/_prix.html.twig', { prix: ligne.total }, with_context = false) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><th colspan="2">Total</th><td class="nombre">{{ include('plat/_prix.html.twig', { prix: lignes|reduce((somme, ligne) => somme + ligne.total, 0) }, with_context = false) }}</td></tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <form method="post" action="{{ path('app_commander_valider') }}">
+        {{ include('_csrf.html.twig') }}
+        <button class="bouton">Confirmer la commande</button>
+    </form>
+{% endblock %}

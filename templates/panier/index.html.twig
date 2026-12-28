@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon panier – Resto{% endblock %}
+
+{% block main %}
+    <h1>Mon panier</h1>
+
+    {% if lignes is empty %}
+        <p>Votre panier est vide. <a href="{{ path('app_menu') }}">Voir le menu</a></p>
+    {% else %}
+        <ul class="plats">
+            {% for ligne in lignes %}
+                <li class="plat">
+                    <div class="plat-texte">
+                        <h2><a href="{{ path('app_plat_show', { id: ligne.plat.id }) }}">{{ ligne.plat.nom }}</a></h2>
+                        {% if not ligne.plat.disponible %}
+                            <span class="badge">N'est plus disponible : retirez-le pour commander.</span>
+                        {% endif %}
+                        <div class="actions">
+                            <form method="post" action="{{ path('app_panier_modifier', { id: ligne.plat.id }) }}">
+                                {{ include('_csrf.html.twig') }}
+                                <label for="quantite-{{ ligne.plat.id }}">Quantité</label>
+                                <input type="number" id="quantite-{{ ligne.plat.id }}" name="quantite" value="{{ ligne.quantite }}" min="1" max="{{ quantite_max }}" required>
+                                <button class="lien">Mettre à jour</button>
+                            </form>
+                            <form method="post" action="{{ path('app_panier_modifier', { id: ligne.plat.id }) }}">
+                                {{ include('_csrf.html.twig') }}
+                                <input type="hidden" name="quantite" value="0">
+                                <button class="lien" aria-label="Retirer {{ ligne.plat.nom }}">Retirer</button>
+                            </form>
+                        </div>
+                    </div>
+                    {{ include('plat/_prix.html.twig', { prix: ligne.total }, with_context = false) }}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p class="total">Total {{ include('plat/_prix.html.twig', { prix: lignes|reduce((somme, ligne) => somme + ligne.total, 0) }, with_context = false) }}</p>
+
+        {% if lignes|filter(ligne => not ligne.plat.disponible) is empty %}
+            <a class="bouton" href="{{ path('app_commander') }}">{{ app.user ? 'Commander' : 'Se connecter pour commander' }}</a>
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Tableau de bord – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Tableau de bord</h1>
+
+    <dl class="chiffres">
+        <div><dt>Chiffre d'affaires</dt><dd>{{ include('plat/_prix.html.twig', { prix: stats.chiffreAffaires }, with_context = false) }}</dd></div>
+        <div><dt>Panier moyen</dt><dd>{{ include('plat/_prix.html.twig', { prix: stats.panierMoyen }, with_context = false) }}</dd></div>
+        <div><dt>Commandes</dt><dd>{{ stats.nombreCommandes }}</dd></div>
+        <div><dt>Inscrits</dt><dd>{{ stats.nombreClients }}</dd></div>
+    </dl>
+    <p class="note">Le chiffre d'affaires et le panier moyen excluent les commandes annulées.</p>
+
+    <h2>Commandes par statut</h2>
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Statut</th><th class="nombre">Commandes</th></tr></thead>
+            <tbody>
+                {% for ligne in stats.commandesParStatut %}
+                    <tr><td>{{ include('commande/_statut.html.twig', { valeur: ligne.status }, with_context = false) }}</td><td class="nombre">{{ ligne.nombre }}</td></tr>
+                {% else %}
+                    <tr><td colspan="2">Aucune commande.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Plats les plus commandés</h2>
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Plat</th><th class="nombre">Quantité</th></tr></thead>
+            <tbody>
+                {% for plat in stats.topPlats %}
+                    <tr><td>{{ plat.nom }}</td><td class="nombre">{{ plat.quantite }}</td></tr>
+                {% else %}
+                    <tr><td colspan="2">Aucun plat commandé.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

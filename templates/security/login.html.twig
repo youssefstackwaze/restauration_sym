@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion – Resto{% endblock %}
+
+{% block page_class %}page--etroite{% endblock %}
+
+{% block main %}
+    <h1>Connexion</h1>
+
+    {% if erreur %}
+        <p class="flash flash--error" role="alert">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_login') }}">
+        <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="_username" value="{{ dernier_email }}" autocomplete="email" required autofocus>
+        </div>
+        <div>
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" name="_password" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
+        <button class="bouton">Se connecter</button>
+    </form>
+
+    <p>Pas encore de compte ? <a href="{{ path('app_inscription') }}">Créer un compte</a></p>
+{% endblock %}

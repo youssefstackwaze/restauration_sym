@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ commande.reference }} – Resto{% endblock %}
+
+{% block main %}
+    <a class="retour" href="{{ path('app_compte_commandes') }}">← Mes commandes</a>
+
+    <h1>Commande {{ commande.reference }}</h1>
+    <p>{{ include('commande/_statut.html.twig', { valeur: commande.status }, with_context = false) }}</p>
+
+    {{ include('commande/_lignes.html.twig', { commande: commande }, with_context = false) }}
+{% endblock %}

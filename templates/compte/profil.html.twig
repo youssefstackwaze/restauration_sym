@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte – Resto{% endblock %}
+
+{% block page_class %}page--etroite{% endblock %}
+
+{% block main %}
+    <h1>Mon compte</h1>
+
+    <p>Vous êtes connecté avec {{ app.user.userIdentifier }}.</p>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Enregistrer</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_compte_mot_de_passe') }}">Changer de mot de passe</a></p>
+{% endblock %}

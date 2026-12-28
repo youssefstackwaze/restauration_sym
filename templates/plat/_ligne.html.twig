@@ -1,0 +1,16 @@
+<li class="plat{{ plat.disponible ? '' : ' plat--indisponible' }}">
+    {{ include('plat/_vignette.html.twig', { plat: plat, taille: 72 }, with_context = false) }}
+    <div class="plat-texte">
+        <h3><a href="{{ path('app_plat_show', { id: plat.id }) }}">{{ plat.nom }}</a></h3>
+        {% if plat.description %}
+            <p>{{ plat.description }}</p>
+        {% endif %}
+        {% if not plat.disponible %}
+            <span class="badge">Indisponible</span>
+        {% endif %}
+    </div>
+    <div class="plat-achat">
+        {{ include('plat/_prix.html.twig', { prix: plat.prix }, with_context = false) }}
+        {{ include('panier/_ajouter.html.twig', { plat: plat }, with_context = false) }}
+    </div>
+</li>

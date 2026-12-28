@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ plat.nom }} – Resto{% endblock %}
+
+{% block main %}
+    <a class="retour" href="{{ path('app_menu') }}#categorie-{{ plat.categorie.id }}">← {{ plat.categorie.nom }}</a>
+
+    <article class="fiche">
+        {% if plat.image %}
+            <img class="fiche-image" src="{{ asset(plat.image) }}" alt="{{ plat.nom }}">
+        {% endif %}
+        <div>
+            <h1>{{ plat.nom }}</h1>
+            {{ include('plat/_prix.html.twig', { prix: plat.prix }, with_context = false) }}
+            {% if not plat.disponible %}
+                <span class="badge">Indisponible</span>
+            {% endif %}
+            {% if plat.description %}
+                <p class="fiche-description">{{ plat.description|nl2br }}</p>
+            {% endif %}
+            {{ include('panier/_ajouter.html.twig', { plat: plat }, with_context = false) }}
+        </div>
+    </article>
+{% endblock %}

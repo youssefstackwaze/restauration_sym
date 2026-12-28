@@ -1,0 +1,33 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Plats – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Plats</h1>
+    <p><a class="bouton" href="{{ path('admin_plat_creer') }}">Ajouter un plat</a></p>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Photo</th><th>Nom</th><th>Catégorie</th><th class="nombre">Prix</th><th>Disponible</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for plat in plats %}
+                    <tr>
+                        <td>{{ include('plat/_vignette.html.twig', { plat: plat, taille: 56 }, with_context = false) }}</td>
+                        <td><a href="{{ path('admin_plat_modifier', { id: plat.id }) }}">{{ plat.nom }}</a></td>
+                        <td>{{ plat.categorie.nom }}</td>
+                        <td class="nombre">{{ include('plat/_prix.html.twig', { prix: plat.prix }, with_context = false) }}</td>
+                        <td>{{ plat.disponible ? 'Oui' : 'Non' }}</td>
+                        <td>
+                            <form method="post" action="{{ path('admin_plat_supprimer', { id: plat.id }) }}" data-turbo-confirm="Supprimer {{ plat.nom }} ?">
+                                {{ include('_csrf.html.twig') }}
+                                <button class="lien" aria-label="Supprimer {{ plat.nom }}">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Aucun plat.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

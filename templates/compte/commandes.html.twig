@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes – Resto{% endblock %}
+
+{% block main %}
+    <h1>Mes commandes</h1>
+
+    {% if commandes is empty %}
+        <p>Vous n'avez pas encore commandé. <a href="{{ path('app_menu') }}">Voir le menu</a></p>
+    {% else %}
+        <div class="tableau">
+            <table>
+                <thead><tr><th>Référence</th><th>Statut</th><th class="nombre">Total</th></tr></thead>
+                <tbody>
+                    {% for commande in commandes %}
+                        <tr>
+                            <td><a href="{{ path('app_compte_commande', { id: commande.id }) }}">{{ commande.reference }}</a></td>
+                            <td>{{ include('commande/_statut.html.twig', { valeur: commande.status }, with_context = false) }}</td>
+                            <td class="nombre">{{ include('plat/_prix.html.twig', { prix: commande.total }, with_context = false) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

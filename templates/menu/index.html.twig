@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Le menu – Resto{% endblock %}
+
+{% block main %}
+    <h1>Le menu</h1>
+
+    {% if categories is not empty %}
+        <nav class="categories-nav" aria-label="Catégories">
+            {% for categorie in categories %}
+                <a href="#categorie-{{ categorie.id }}">{{ categorie.nom }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    {% for categorie in categories %}
+        <section class="categorie" id="categorie-{{ categorie.id }}">
+            <h2>{{ categorie.nom }}</h2>
+            {% if categorie.description %}
+                <p class="categorie-description">{{ categorie.description }}</p>
+            {% endif %}
+
+            <ul class="plats">
+                {% for plat in categorie.plats %}
+                    {{ include('plat/_ligne.html.twig', { plat: plat }, with_context = false) }}
+                {% endfor %}
+            </ul>
+        </section>
+    {% else %}
+        <p>Aucun plat au menu pour le moment.</p>
+    {% endfor %}
+{% endblock %}

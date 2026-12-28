@@ -1,0 +1,6 @@
+{% if plat.disponible %}
+    <form method="post" action="{{ path('app_panier_ajouter', { id: plat.id }) }}">
+        {{ include('_csrf.html.twig') }}
+        <button class="bouton" aria-label="Ajouter {{ plat.nom }} au panier">Ajouter</button>
+    </form>
+{% endif %}

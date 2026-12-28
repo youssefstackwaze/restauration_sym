@@ -1,0 +1,40 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Commandes – Resto{% endblock %}
+
+{% block admin %}
+    <h1>Commandes</h1>
+
+    <nav class="categories-nav" aria-label="Filtrer par statut">
+        <a href="{{ path('admin_commandes') }}"{{ statut ? '' : ' aria-current="page"' }}>Toutes</a>
+        {% for cas in enum_cases('App\\Enum\\StatutCommande') %}
+            <a href="{{ path('admin_commandes', { statut: cas.value }) }}"{{ statut == cas ? ' aria-current="page"' }}>{{ cas.libelle }}</a>
+        {% endfor %}
+    </nav>
+
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th class="nombre">Total</th></tr></thead>
+            <tbody>
+                {% for commande in commandes %}
+                    <tr>
+                        <td><a href="{{ path('admin_commande', { id: commande.id }) }}">{{ commande.reference }}</a></td>
+                        <td>{{ commande.client.prenom }} {{ commande.client.nom }}</td>
+                        <td>{{ include('commande/_statut.html.twig', { valeur: commande.status }, with_context = false) }}</td>
+                        <td class="nombre">{{ include('plat/_prix.html.twig', { prix: commande.total }, with_context = false) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Aucune commande.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="categories-nav" aria-label="Pagination">
+            {% if page > 1 %}<a href="{{ path('admin_commandes', { statut: statut.value ?? null, page: page - 1 }) }}">Précédent</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}</span>
+            {% if page < pages %}<a href="{{ path('admin_commandes', { statut: statut.value ?? null, page: page + 1 }) }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

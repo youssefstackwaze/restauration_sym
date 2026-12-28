@@ -1,0 +1,2 @@
+{% set statut = enum('App\\Enum\\StatutCommande').tryFrom(valeur) %}
+<span class="statut statut--{{ valeur }}">{{ statut ? statut.libelle : valeur }}</span>

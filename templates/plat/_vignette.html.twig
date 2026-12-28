@@ -1,0 +1,5 @@
+{% if plat.image %}
+    <img class="plat-vignette" src="{{ asset(plat.image) }}" alt="" width="{{ taille }}" height="{{ taille }}" loading="lazy">
+{% else %}
+    <svg class="plat-vignette plat-vignette--vide" width="{{ taille }}" height="{{ taille }}" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="20"/><circle cx="36" cy="36" r="12"/></svg>
+{% endif %}

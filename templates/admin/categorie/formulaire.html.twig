@@ -1,0 +1,14 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ categorie.id ? 'Modifier ' ~ categorie.nom : 'Nouvelle catégorie' }} – Resto{% endblock %}
+
+{% block admin %}
+    <a class="retour" href="{{ path('admin_categories') }}">← Catégories</a>
+
+    <h1>{{ categorie.id ? 'Modifier ' ~ categorie.nom : 'Nouvelle catégorie' }}</h1>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="bouton">Enregistrer</button>
+    {{ form_end(form) }}
+{% endblock %}

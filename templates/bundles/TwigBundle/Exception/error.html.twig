@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ status_code == 404 ? 'Page introuvable' : 'Erreur' }} – Resto{% endblock %}
+
+{% block main %}
+    {% if status_code == 404 %}
+        <h1>Page introuvable</h1>
+        <p>Cette page n'existe pas ou n'existe plus.</p>
+    {% elseif status_code == 403 %}
+        <h1>Accès refusé</h1>
+        <p>Votre compte ne permet pas d'ouvrir cette page.</p>
+    {% else %}
+        <h1>Une erreur est survenue</h1>
+        <p>Réessayez dans un instant.</p>
+    {% endif %}
+    <p><a href="{{ path('app_menu') }}">Retour au menu</a></p>
+{% endblock %}
