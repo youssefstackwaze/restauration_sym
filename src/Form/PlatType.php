@@ -24,7 +24,7 @@ class PlatType extends AbstractType
                 'label' => 'Catégorie',
                 'placeholder' => 'Choisir une catégorie',
             ])
-            ->add('prix', null, ['label' => 'Prix (€)'])
+            ->add('prix', null, ['label' => 'Prix (DT)'])
             ->add('description')
             ->add('disponible')
             // « mapped false » : ces champs n'existent pas dans l'entité Plat
